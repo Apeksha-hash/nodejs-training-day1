@@ -6,6 +6,8 @@ const product = require('./Models/product.js')
 const app = express()
 const bcrypt= require("bcrypt")
 const blog = require('./Models/product.js')
+require("dotenv").config()
+
 
 dbConnect()
 app.use(express.json())
@@ -29,7 +31,6 @@ app.get("/fetch-users",async function(req,res){
     })
 })
 app.get("/fetch-product",async function(req,res){
-        //response ma user data table ma vako user data sent garnu parryo
     const data= await product.find()
     res.json({
         data
@@ -51,6 +52,51 @@ app.post("/register",async function(req,res){
         message: "user registered successfully"
     })
 })
+app.get("/fetch-users/:id",async function(req,res){
+    const id= req.params.id
+    const data= await user.findById(id).select(["-password","-__v"])//-password means exclude password field
+    res.json({
+        data
+    })
+})
+app.get("/fetch-blog/:id",async function(req,res){
+    const id= req.params.id
+    const data= await blog.findById(id).select("-title")
+    res.json({
+        data
+    })
+})
+app.patch("/update-user/:id",async function(req,res){
+    const id= req.params.id
+    const name= req.body.name
+    const email= req.body.email
+    const password= req.body.password
+    await user.findByIdAndUpdate(id,{
+        name,
+        password:bcrypt.hashSync(password,10),
+        email
+    })
+    res.json({
+        message: "user updated successfully"
+    })
+})
+app.patch("/update-blog/:id",async function(req,res){
+    const id= req.params.id
+    const Title= req.body.Title
+    const Subtitle= req.body.Subtitle
+    const Description= req.body.Description
+    console.log(Title,Subtitle,Description)
+    await blog.findByIdAndUpdate(id,{
+        Title,
+        Subtitle,
+        Description
+        
+    })
+    res.json({
+        message: "blog updated successfully"
+    })
+})
+
 app.post("/registerblog",async function(req,res){
     const Title= req.body.title
     const Subtitle= req.body.subtitle
@@ -88,8 +134,33 @@ app.delete("/delete",async function(req,res){
         message:"user deleted successfully"
     })
 })
+app.post("/login", async function(req,res){
+    const email= req.body.email
+    const password= req.body.password
+    const data= await user.findOne({email:email})
+    console.log(data,"Data")
+    if(!data){
+        res.json({
+            message: "user not found"
+        })
+    }
+    else{
+    const isMatched= bcrypt.compareSync(password,data.password)
+    if(isMatched){
+        res.json({
+            message: "login successful"
+        })
+
+        }
+        else{
+            res.json({
+                message: "invalid password"
+            })
+        }
+    }
+})
 app.listen(3000,function(){
     console.log("Server has started at port 3000")
 })
-//mongodb+srv://apekshyadhakal06_db_user:<db_password>@cluster0.gugwgc8.mongodb.net/?appName=Cluster0
+
 //create and delte for blog 
